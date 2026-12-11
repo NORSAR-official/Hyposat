@@ -99,7 +99,6 @@ add_subdirectory(msrc)
 message(STATUS "")
 message(STATUS "--------------------------------------------------------------------------------------------------")
 
-
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/" DESTINATION data)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples/" DESTINATION examples)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION . )
@@ -120,6 +119,11 @@ if (WIN32)
     find_package(IntelFortranRuntimeLibs24)
     message(STATUS "INTEL_FORTRAN_RUNTIME_LIBS=${INTEL_FORTRAN_RUNTIME_LIBS}")
     install(FILES ${INTEL_FORTRAN_RUNTIME_LIBS} DESTINATION bin )
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
 endif()
 
 ####################################################################################################################

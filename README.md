@@ -86,6 +86,18 @@ By calling these scripts from withn a Hyposat/Hypomod working directory, HYPOSAT
 
 cmake --build . --target all
 
+### Testing the HYPOSAT and HYPOMOD examples
+
+After building with CMake, run `ctest --output-on-failure` from the build
+directory. With a multi-configuration generator, specify the configuration you
+built, for example `ctest -C Release --output-on-failure`.
+
+CTest runs the HYPOSAT `single_array`, `net`, `regional`, and `tele` examples
+and the HYPOMOD `tele` example. It checks their solution summaries against the
+reference reports in `examples/`, along with the network example's ISF bulletin
+and the HYPOMOD example's residual statistics. Each case writes its files to a
+separate directory under `<build>/tests/`.
+
 ### Installing in ../hyposat-install
 
 cmake --build . --target install

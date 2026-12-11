@@ -69,10 +69,23 @@ c                include 'modelg.h'
 c
 c     PARAMETER settings for: mstat, mread
 c
+c=======================================================================
+c     [MAP] Section map of the main program (details: HYPOMOD.md)
+c           S1 declarations        S6  pre-processing, fixed hypocentre
+c           S2 defaults            S7  residual loop over observations
+c           S3 parameter file      S8  statistics, Flinn-Engdahl region
+c           S4 model init          S9  azimuthal gaps
+c           S5 output file and     S10 output tables, magnitudes, stats
+c              read observations   S11 termination
+c           No inversion is done: the hypocentre is fixed by the input.
+c=======================================================================
 c****6789012345678901234567890123456789012345678901234567890123456789012
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c
+c=======================================================================
+c     [S1] Declarations, array dimensions, common blocks
+c=======================================================================
 c     Functions called: variable definitions
 c
       real*8           alpha1, alpha2, convlat, dirdel, q2, 
@@ -219,6 +232,9 @@ c
       endif
 
 c
+c=======================================================================
+c     [S2] Constants, default steering values, command line (-v)
+c=======================================================================
 c     some constants and initial or default values
 c
       first = .true.
@@ -350,6 +366,9 @@ c
       delmlmax = 20.d0
 
 c
+c=======================================================================
+c     [S3] Read steering parameters (incl. the fixed hypocentre)
+c=======================================================================
 c     search file 'hyposat-parameter'
 c
 
@@ -975,6 +994,11 @@ c
       endif
 
 c
+c=======================================================================
+c     [S4] Model initialisation
+c           ellipticity coefficients, global tau-spline models,
+c           CRUST 1.0 / local-regional models
+c=======================================================================
 c     reading ellipticity correction coefficients
 c
       eflag = .false.
@@ -1120,6 +1144,10 @@ c
 3     continue
 
 c
+c=======================================================================
+c     [S5] Open output file, read observations (HYPOSAT or ISF)
+c           ISF origin may define the hypocentre (isf_epi)
+c=======================================================================
 c     read in all available observed data
 c
 
@@ -1880,7 +1908,7 @@ c       print *,vlflag,vp,vs
 
       if(phase_t.eq.'P')  then
          if(istaph(j).eq.0 .or. istaph(j).eq.2) 
-     +       istaph(iev)=istaph(j) + 1
+     +       istaph(j)=istaph(j) + 1
       else if(phase_t.eq.'S') then
          if(istaph(j).eq.0 .or. istaph(j).eq.1)
      +       istaph(j)=istaph(j) + 2
@@ -1901,6 +1929,10 @@ c       print *,vlflag,vp,vs
 
 13    continue
 
+c=======================================================================
+c     [S6] Pre-processing; set the fixed hypocentre
+c           (tome0, epilat0, epilon0, zo1)
+c=======================================================================
 14    close(10)
 
       if(stcorfl) then
@@ -2068,6 +2100,10 @@ c
          dmlm     = 0.d0
       endif 
 
+c=======================================================================
+c     [S7] Residual loop: theoretical travel times, phase
+c           identification, corrections, residuals, magnitudes
+c=======================================================================
       do 450 i = 1,nobs
 
       epiaz(i) = -999.0
@@ -2320,6 +2356,10 @@ c     print *,'---> (e-0) ', i,phase(i),phid,phaseu(i),useds,surf,icha
       j = j + 1
       if(j.gt.nphass) go to 421
 
+c=======================================================================
+c     [S7b] Phase matching against all theoretical phases
+c           with station / ellipticity / crust / reflection corr.
+c=======================================================================
 c     Let's take the first phase from IASPEI-1991-type tables,
 c     which fits the used phase name of the onset
 c
@@ -3109,6 +3149,9 @@ c    +         fac,emeran(i)
          print*,i,text(i)
       endif
 
+c=======================================================================
+c     [S8] Residual statistics, Flinn-Engdahl region
+c=======================================================================
 450   continue
 
       if(nobst.gt.0) then
@@ -3127,6 +3170,9 @@ c    +         fac,emeran(i)
       endif
 
 c
+c=======================================================================
+c     [S9] Azimuthal gaps, secondary gap, CPQ, station counts
+c=======================================================================
 c     We will now calculate the maximum azimuthal gaps for 
 c        - all as defining used observations
 c        - all observations
@@ -3149,6 +3195,10 @@ c
 
       endif
 
+c=======================================================================
+c     [S10] Output: residual table, network magnitudes,
+c           (text output only: no ISF or JSON output)
+c=======================================================================
       call indexx(nobs,arr,indx)
 
       ntext = 0
@@ -3364,6 +3414,9 @@ c
       sdrmean = 0.d0
       rmsdt   = 0.d0
 
+c=======================================================================
+c     [S10b] Residuals of travel-time differences
+c=======================================================================
       do 461 i = 1,nobs-1
 
       if(used(i)(4:4).ne.'D') go to 461
@@ -3491,6 +3544,9 @@ c
      +         d2azi2,dazgap2,cpq2
          endif
 c
+c=======================================================================
+c     [S10c] Residual statistics (mean, mean absolute, RMS)
+c=======================================================================
 c     output of mean residuals
 c
          write(11,'(/''Residuals of defining data'',10x,
@@ -3531,6 +3587,9 @@ c
       endif
 
 c
+c=======================================================================
+c     [S10d] Summary line, reference event, model output
+c=======================================================================
 c     output of one line with all calculated source parameters and
 c     quality parameters
 c
@@ -3639,6 +3698,9 @@ c
 
       endif
 
+c=======================================================================
+c     [S11] Termination
+c=======================================================================
 9999  continue
 
       if(output) close(11)

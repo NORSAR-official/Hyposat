@@ -6,6 +6,10 @@
 *.grd text eol=lf
 *.vp  text eol=lf
 *.vs  text eol=lf
+*.f   text eol=lf
+*.h   text eol=lf
+*.c   text eol=lf
+*.cpp text eol=lf
 *.TABLE text eol=lf
 *.bnds  text eol=lf
 *.wa  text eol=lf
@@ -15,3 +19,5 @@ stations* text eol=lf
 stations.cor text eol=lf
 *.tvel text eol=lf
 *_stalist text eol=lf
+scripts/jenkins_build.sh text eol=lf
+scripts/jenkins_build.bat text eol=crlf

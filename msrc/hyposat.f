@@ -17,11 +17,11 @@ c
       implicit integer (i-n)
 
       character  version*25, VDATE*20, cprog*50
-      parameter (version='HYPOSAT Version 6.3a2   ' )
-      parameter (vdate=' ( 17 August 2026)' )
+      parameter (version='HYPOSAT Version 6.3a3   ' )
+      parameter (vdate=' (9 December 2026)' )
 
 c
-c     last changes: 17 August 2026
+c     last changes: 9 December 2026
 c
 c----------------------------------------------------------------------
 c
@@ -94,10 +94,25 @@ c                include 'modelg.h'
 c
 c     PARAMETER settings for: mstat, mread, mvar, mosci0
 c
+c=======================================================================
+c     [MAP] Section map of the main program (details: HYPOSAT.md)
+c           S1  declarations       S10 initial depth, iteration set-up
+c           S2  defaults, CLI      S11 ITERATION LOOP (labels 100/101)
+c           S3  parameter file     S12 stop without convergence (399)
+c           S4  output files       S13 final solution, quality (400)
+c           S5  model init         S14 final residuals, magnitudes (405)
+c           S6  read observations  S15 error ellipse, region, gaps
+c           S7  pre-processing     S16 output tables and statistics
+c           S8  initial epicentre  S17 retry with free depth (470)
+c           S9  initial time       S18 termination (9998/9999)
+c=======================================================================
 c****6789012345678901234567890123456789012345678901234567890123456789012
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c
+c=======================================================================
+c     [S1] Declarations, array dimensions, common blocks
+c=======================================================================
 c     Functions called: variable definitions
 c
       real*8           alpha1, alpha2, convlat, dirdel, q2, dpythag,
@@ -325,6 +340,9 @@ c
       data      lloc / nstsol*.false./
       data      stlat, stlon, stlats, stlons / nstsol4*-99.d0 /
 c
+c=======================================================================
+c     [S2] Constants, default steering values, command line (-v)
+c=======================================================================
 c     some constants and initial or default values
 c
       character arg*2
@@ -644,6 +662,9 @@ c
       treswf   = 1.d0
 
 c
+c=======================================================================
+c     [S3] Read steering parameters from hyposat-parameter
+c=======================================================================
 c     search file 'hyposat-parameter'
 c
 
@@ -1943,6 +1964,9 @@ c
 2     close(9)
 
 c
+c=======================================================================
+c     [S4] Open output files (hyposat-out, ISF, JSON)
+c=======================================================================
 c     OUTFILES
 c
 
@@ -2060,6 +2084,11 @@ c
       endif
 
 c
+c=======================================================================
+c     [S5] Model initialisation
+c           ellipticity coefficients, global tau-spline models,
+c           CRUST 1.0 / local-regional models
+c=======================================================================
 c     reading ellipticity correction coefficients
 c
       eflag = .false.
@@ -2237,6 +2266,10 @@ c
 
 
 c
+c=======================================================================
+c     [S6] Read observations (HYPOSAT or ISF format)
+c           station lookup, station corrections, onset flags (touse)
+c=======================================================================
 c     read in all available observed data
 c
 
@@ -3199,6 +3232,11 @@ c     end of onset reading loop
       terrm = terrm * 10.d0 
 
 c
+c=======================================================================
+c     [S7] Pre-processing of the observation set
+c           network centre, mean uncertainties, duplicate onsets,
+c           single-station case, relative time base, mean BAZ
+c=======================================================================
 c     find the center of the station net
 c
       if(nstat.gt.1) then
@@ -3324,6 +3362,9 @@ c
 16    continue
 
 c
+c=======================================================================
+c     [S8a] Initial epicentre: crossing of backazimuth pairs
+c=======================================================================
 c     At first, let us try to estimate an epicenter from all 
 c     available baz observations.
 c
@@ -3541,6 +3582,10 @@ c
       endif
 
 c
+c=======================================================================
+c     [S8b] Initial epicentre: S-P differences -> distances
+c           (also collects S-P pairs for the Wadati estimate)
+c=======================================================================
 c     Which travel-time differences between S and P onsets do we have?
 c
 c     These travel differences are later used for the Wadati approch 
@@ -3813,6 +3858,10 @@ c
          endif
       endif
 
+c=======================================================================
+c     [S8c] Initial epicentre fallbacks
+c           one station BAZ + distance, plane-wave fit, slowness
+c=======================================================================
 71    if(.not.lloc(1) .and. .not.lloc(2)) then
 
         istatd = 0
@@ -4027,6 +4076,9 @@ c
             
       endif
 
+c=======================================================================
+c     [S8d] Select initial epicentre from the candidates lloc(1..10)
+c=======================================================================
 72    continue
 
 c
@@ -4257,6 +4309,9 @@ c
 
       if(epistart) go to 821
 c
+c=======================================================================
+c     [S9] Initial source time and vp/vs (Wadati approach)
+c=======================================================================
 c     The next step is to calculate a first source time 
 c     +/- its uncertainty
 c
@@ -4588,6 +4643,10 @@ c
       endif
 
 c
+c=======================================================================
+c     [S10] Initial depth, a priori uncertainties, loop variables
+c           (label 99 = restart point for the free-depth retry)
+c=======================================================================
 c     Now the new source parameters can be calculated by
 c     several iterations using the GMI algorithm. 
 c
@@ -4678,6 +4737,10 @@ c     Add list of origins to output before loop begins
       dpam  = dpam1
 
 c
+c=======================================================================
+c     [S11] ITERATION LOOP: label 100 = new iteration,
+c           label 101 = rebuild the system with changed limits
+c=======================================================================
 c     At first, we build the Jacobi-matrix
 c     (loop 300 and 301)
 c
@@ -4786,6 +4849,10 @@ c     nextiter.lt.0 if oszillating solutions
       rzv(1)    = -999.d0
       rzv(2)    = -999.d0
 
+c=======================================================================
+c     [S11a] Loop over observations: theoretical travel times
+c           (tauget_mod / ttloc), dT/dh, dp/dh, spherical partials
+c=======================================================================
       do 300 i = 1,nobs
 
       used(i)= '      '
@@ -5114,6 +5181,11 @@ c     print *,i,sta(iev(i)),phase(i),phid0,phid,icha,imin,nphass,
 c    +        phaseu(i),delta
 
 c
+c=======================================================================
+c     [S11b] Phase identification and travel-time corrections
+c           station, ellipticity, elevation/CRUST 1.0,
+c           reflection points, water layer
+c=======================================================================
 c     Let's take the first phase from IASPEI-1991-type tables,
 c     which fits the phase name of the onset
 c
@@ -5729,6 +5801,9 @@ c    +           dtt,dtts,dtm,touse(i),fixinp,delta,imin
 c        print *,'---> (5) phid0,phid,phid1 ',i,j,j1,phid0,phid,phid1,
 c    +        dtt,dtm,touse(i),fixinp,delta
 
+c=======================================================================
+c     [S11c] Add onset-time row (and slowness row) to the system
+c=======================================================================
          if((dabs(dtt).le.dtm .or. fixinp ) 
      +       .and. touse(i)(1:1).eq.'T') then
 
@@ -5982,6 +6057,9 @@ c
       if(used(i)(1:1).ne.' ' .or. used(i)(3:3).ne.' ') go to 299
 
 c
+c=======================================================================
+c     [S11d] No fit: retry with an alternative phase name
+c=======================================================================
 c     Try it with another phase-name from the same phase-type.
 c
 
@@ -5999,6 +6077,9 @@ c     print *,'--> (8)', i,phid2,phid,icha
          go to 295
       endif
 
+c=======================================================================
+c     [S11e] Add backazimuth row
+c=======================================================================
 299   continue
 
 c     print *,'after 299',i,phase(i),sta(iev(i)),' ',
@@ -6046,6 +6127,9 @@ c    +        phid,phid0,phaseu(i),used(i),dtt
 
       endif
 
+c=======================================================================
+c     [S11f] After the observation loop: limit relaxation, RMS
+c=======================================================================
 300   continue
 
       if(single) go to 302
@@ -6087,6 +6171,9 @@ c    +        phid,phid0,phaseu(i),used(i),dtt
 
       if(.not.diffflag) go to 302
 c
+c=======================================================================
+c     [S11g] Add travel-time-difference rows
+c=======================================================================
 c     Add possible travel-time difference(s) as additional 
 c     condition(s) to the equation system to be solved.
 c
@@ -6171,6 +6258,10 @@ c
 c     hyposat_gmi will do it
 c
 
+c=======================================================================
+c     [S11h] Check system size, depth resolvability, recover
+c           from too few defining data (plane-wave restart)
+c=======================================================================
 302   in = jj
 
       if(in.gt.mread2) then
@@ -6376,6 +6467,9 @@ c     +              elatm,elonm
       endif
 
 c
+c=======================================================================
+c     [S11i] Single array / station: direct solution, no GMI
+c=======================================================================
 c     special case: only one, single array observation
 c
       if(single .and. in.eq.3) then
@@ -6570,6 +6664,9 @@ c        print *,i,(a(i,j),j=1,im),dat(i),dats(i)
 c     enddo
 c     print *,' '
      
+c=======================================================================
+c     [S11j] Generalised matrix inversion (SVD) -> r(), var()
+c=======================================================================
 303   continue
 
       call hyposat_gmi(in,im,nq,ierr,typctlm)
@@ -6605,6 +6702,9 @@ c     print *,' '
       endif
 
 c
+c=======================================================================
+c     [S11k] Apply damped update to depth, epicentre, source time
+c=======================================================================
 c     estimating the new hypocenter
 c
          
@@ -6887,6 +6987,10 @@ c
       endif
  
 c
+c=======================================================================
+c     [S11l] Convergence test; optional removal of low-
+c           importance data (lastfixi) and final pass (go to 400)
+c=======================================================================
 c     We will check if the new solution is close to the former solution.
 c     If CHECK [km] is smaller than SETCHECK [km] we will stop.
 c
@@ -7060,6 +7164,9 @@ c     change in depth
       nextiter1 = 0
 
 c
+c=======================================================================
+c     [S11m] Oscillation detection: average solutions, fix depth
+c=======================================================================
 c     check for oscillating solutions
 c
 
@@ -7384,6 +7491,10 @@ c
 
       if(direct) go to 100
 
+c=======================================================================
+c     [S11n] End of iteration; restart from mean near maxiter
+c           (go to 100)
+c=======================================================================
 390   if(typctl.ge.4) then
          print*,'Iteration: ',iter,'   # of def.: ',in
          print*,'New source time  : ',tome,' +/- ',var(1)
@@ -7455,6 +7566,9 @@ c
 
       go to 100
 
+c=======================================================================
+c     [S12] Stopped without convergence: report solution ranges
+c=======================================================================
 399   continue
 
       last = .true.
@@ -7488,6 +7602,9 @@ c
 
       endif
 
+c=======================================================================
+c     [S13] Final solution: quality flags (ibad), origin output
+c=======================================================================
 400   continue
 
 c
@@ -7776,6 +7893,10 @@ c
       endif
 
 c
+c=======================================================================
+c     [S14] Final residuals for all observations (loop 450),
+c           phase re-identification, station magnitudes
+c=======================================================================
 c     let us now calculate the final residuals and print them out
 c
 405   stmean    = 0.d0
@@ -8927,6 +9048,9 @@ c    +         fac,emeran(i)
          print*,i,text(i)
       endif
 
+c=======================================================================
+c     [S14b] Mean residual -> source-time correction, restart
+c=======================================================================
 450   continue
 
       if(nobst.gt.0) then
@@ -9013,6 +9137,9 @@ c    +         fac,emeran(i)
          ibad0 = 0
       endif
 
+c=======================================================================
+c     [S15] Epicentre error ellipse, Flinn-Engdahl region
+c=======================================================================
       if(nq.lt.3 .and.single) iellip =.false.
 
       earea = 9.99d6
@@ -9083,6 +9210,9 @@ c        print *,'Earth radius in source region: ',radsource
       endif
 
 c
+c=======================================================================
+c     [S15b] Azimuthal gaps, secondary gap, CPQ, station counts
+c=======================================================================
 c     We will now calculate the maximum azimuthal gaps for 
 c        - all as defining used observations
 c
@@ -9127,6 +9257,10 @@ c     distance range
 451   continue
 
 c
+c=======================================================================
+c     [S16] Output: residual table, network magnitudes,
+c           ISF / JSON / revised input file
+c=======================================================================
 c     if chosen: open the 'new' input file
 c
       if(new_in) then
@@ -9763,6 +9897,9 @@ c        print *,i,touse(i),' , ',useds,text(i)
       if(ibad.ge.3 .and. .not.last) go to 470
 
 c
+c=======================================================================
+c     [S16b] Residuals of travel-time differences
+c=======================================================================
       if(ndt.le.0) go to 466
 
       i2 = 0
@@ -9944,6 +10081,9 @@ c
           endif
         endif
 c
+c=======================================================================
+c     [S16c] Residual statistics and misfit measures
+c=======================================================================
 c     output of mean residuals
 c
         write(11,'(/''Residuals of defining data'',10x,
@@ -10107,6 +10247,9 @@ c       write(11,'(/''Quality: '',e15.10/)') qp
       endif
 
 c
+c=======================================================================
+c     [S16d] Summary line, reference event, model output
+c=======================================================================
 c     output of one line with all calculated source parameters and
 c     quality parameters
 c
@@ -10273,6 +10416,9 @@ c
 
       endif
 
+c=======================================================================
+c     [S17] Depth was fixed: retry once with free depth (go to 99)
+c=======================================================================
 470   continue
 
 c     end origin JSON object
@@ -10330,6 +10476,9 @@ c     print *,'czo ',czo,' iterz ',iterz,' zoflag ',zoflag, idepm,zo
 
       go to 9999
 
+c=======================================================================
+c     [S18] Termination
+c=======================================================================
 9998  continue
       if(output) then
          write(11,'(/''Could not find a better or non-oscillating'',
